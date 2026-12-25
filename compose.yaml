@@ -81,7 +81,7 @@ configs:
       # Les journaux de la préprod TrueMain, pour la routine cloud qui les lit
       # chaque jour : son proxy de sortie ne laisse passer que le 443, que ce
       # Caddy occupe, et l'admin de la préprod n'écoute que sur le 3002. Seules
-      # la connexion et les deux lectures passent ; tout le reste répond 404.
+      # la connexion, les deux lectures et l'adresse MCP passent ; tout le reste répond 404.
       # Un sous-domaine du nom offert par Hostinger : son DNS répond pour
       # tout « *.srv1355415.hstgr.cloud », et hstgr.cloud figure dans la Public
       # Suffix List, donc Let's Encrypt compte ses certificats à part. Origine
@@ -100,6 +100,15 @@ configs:
         }
         handle @journaux {
           reverse_proxy host.docker.internal:3002
+        }
+        # Lecture seule des données de préprod pour les sessions Claude cloud.
+        # L'API vérifie elle-même la clé ; elle écoute sur le pont Docker.
+        @mcp {
+          method POST
+          path /internal/mcp
+        }
+        handle @mcp {
+          reverse_proxy host.docker.internal:8081
         }
         handle {
           respond 404
